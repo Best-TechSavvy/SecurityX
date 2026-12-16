@@ -1,7 +1,5 @@
 # Switch Attack Defense Dashboard — Master Project Specification
 
-> **For Claude or another coding AI.** This is the authoritative product vision and technical requirements, not a demand to generate the entire codebase in one response. Use the repository and attached project files as the source of truth for existing implementation. Keep responses concise to conserve tokens. Ask questions only when an unresolved decision would materially change implementation.
-
 ## 1. Objective and assignment
 
 Build a locally hosted, multiplayer, web-based **Switch Attack Defense Dashboard**, a purpose-built educational cyber range. Real participants connect from their own browsers to a shared **simulated** network. Participants control virtual computers and perform realistic offensive procedures; an administrator investigates indicators, reviews synthetic alerts, and hardens virtual switches. The assignment's minimum interactive requirement is to review alerts and select mitigations for **ARP poisoning, MAC flooding, MAC spoofing, and DTP abuse**. Unit connection: **attack indicators and switch hardening**.
@@ -18,7 +16,6 @@ The goal is not a multiple-choice dashboard or scripted animation. Network effec
 ## 2. Deployment, security boundaries, and real-time behavior
 
 - A local host computer runs the web server, authoritative backend, and custom simulation engine. Other computers on an authorized LAN connect via browser. The **physical host is the server**, while `SW1` is a **virtual switch inside the engine**, not a physical switch.
-- Public GitHub repository with setup instructions and demo access details. Do not publish real secrets or live credentials. No dependence on actual Cisco switches, real attack traffic, Linux containers per user, or real OS shell access.
 - Shared state updates in real time using WebSockets or a suitable server-push mechanism. **1 simulated second = 1 real second**. No pause, fast-forward, or single-step requirement.
 - Backend is authoritative for identity, topology, configuration, traffic, and permissions. Browser clients send validated intentions, not authoritative state changes.
 - Multiple participants can attack simultaneously; architecture should allow **multiple active attack activities per participant**, even though the classroom demo will show one attack at a time.
@@ -29,7 +26,7 @@ The goal is not a multiple-choice dashboard or scripted animation. Network effec
 
 - **Administrator:** signs in with configured demo admin credentials; may monitor, manage topology, configure switches, and inspect global network activity.
 - **Participant:** joins using a **six-digit room access code** defined by the hosting computer. This is a **shared room code**, not a per-person password or identity. Each joining browser receives its own authenticated/authorized session and virtual computer. The room code must not grant administrator privileges.
-- The author already has **`encrypt.js` implementing RSA** and a JSON credential file from a previous project. **Inspect these actual files before integrating; preserve and reuse the existing RSA feature where feasible.** Do not invent their format or silently replace them. RSA is an intentional educational/portfolio feature, **not a substitute for HTTPS, password hashing, secure cookies, or proper authorization**. Distinguish encryption, signing, hashing, and transport protection; explain any necessary security changes concisely. Public repository must not contain private keys or recoverable production secrets. A public demo credential, if included, must be explicitly marked demo-only.
+- The author already has **`encrypt.js` implementing RSA Encryption** **Inspect these actual files before integrating; preserve and reuse the existing RSA feature where feasible.** Do not invent their format or silently replace them. RSA is an intentional educational/portfolio feature, **not a substitute for HTTPS, password hashing, secure cookies, or proper authorization**. Distinguish encryption, signing, hashing, and transport protection; explain any necessary security changes concisely. Public repository must not contain private keys or recoverable production secrets. A public demo credential, if included, must be explicitly marked demo-only. Credential should  be stored in a JSON.
 - Sessions must be independent even when participants use the same room code. Refresh/reconnect should restore the same assigned device when the session remains valid.
 - **Temporary persistence:** disconnected participant's virtual computer remains offline for a configurable grace period (default **five minutes**), preserving its identity, configuration, and virtual connection. Stop/suspend its active attacks while offline. Restore on valid reconnection; remove after expiry. Administrator-initiated removal invalidates restoration of that device.
 
@@ -163,8 +160,6 @@ switch-attack-defense-dashboard/
     defenses/                # Port Security, DAI, DHCP Snooping, DTP controls
     cli/                     # command grammars and configuration modes
     monitoring/              # indicators, alerts, logs, counters, capture
-  tests/                     # protocol, permissions, integration, multiplayer
-  docs/                      # architecture, command support, AI usage log
 ```
 
 **Integration contracts:**
@@ -197,10 +192,6 @@ The product is not complete because a button works or a UI looks convincing. Ver
 - Keep a public-repository-ready README with prerequisites, LAN setup, demo accounts/room-code configuration, supported commands, known limitations, and safety boundaries.
 - Document which behavior is **implemented**, **partially simulated**, or **planned**. Do not overstate realism or testing.
 - Maintain concise architecture notes and an AI-assistance/development log suitable for the assignment requirement to use coding AI.
-- The author will supply existing `encrypt.js`, JSON credential data, and any existing code. **Inspect them before making integration assumptions.** Preserve working components unless a change is justified.
+- The author will supply existing `encrypt.js`, and any existing code. **Inspect them before making integration assumptions.** Preserve working components unless a change is justified.
 - **Claude chooses the implementation process, tools, frameworks, testing strategy, and order of work.** Do not follow a rigid prescribed phase plan merely because it appears in earlier conversations. Prefer coherent, testable increments and use the resources actually available.
-- Because the author uses a **free, token-limited Claude plan**, keep responses focused: avoid repeating this specification, minimize boilerplate, use concise change summaries, and ask only essential clarifying questions. Do not sacrifice correctness or silently omit requirements to save tokens.
-
-## 12. First interaction with Claude
-
-Review this specification alongside the actual repository and provided existing files. Identify only **material contradictions, missing prerequisites, or decisions that block implementation**; otherwise make reasonable choices and briefly explain them. Recommend an architecture and technology stack compatible with local multiplayer hosting and a student-maintainable codebase. **Do not generate the whole application immediately unless explicitly requested.** Once the author asks to build, use your judgment to implement and test an appropriate coherent increment while preserving this specification.
+- Because the author uses a **free, token-limited Claude plan**, keep responses focused: avoid repeating this specification, minimize boilerplate, use concise change summaries, and ask only essential clarifying questions. Do not sacrifice correctness or silently omit requirements to save tokens. 

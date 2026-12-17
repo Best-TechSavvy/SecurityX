@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Normal User — Switch Attack Defense Dashboard</title>
+<link rel="stylesheet" href="/styles/main.css">
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">SW1 // Access</div>
+    <span class="role-tag">NORMAL USER</span>
+    <div class="spacer"></div>
+    <div class="status"><span class="dot offline" id="status-dot"></span><span id="status-text">connecting…</span></div>
+    <button class="ghost" id="logout-btn" type="button">Log out</button>
+  </div>
+  <div class="body">
+    <nav class="rail" id="rail">
+      <div class="rail-group">Virtual Desktop</div>
+      <button class="app-btn active" data-app="registry"><span class="ico">#</span>Registry Editor</button>
+      <button class="app-btn" data-app="network"><span class="ico">#</span>Network Connections</button>
+      <button class="app-btn" data-app="terminal"><span class="ico">&gt;_</span>Terminal</button>
+      <button class="app-btn" data-app="monitor"><span class="ico">#</span>Network Monitor</button>
+      <div class="rail-group">Extras</div>
+      <button class="app-btn" data-app="encrypt"><span class="ico">#</span>RSA Encryption</button>
+    </nav>
+    <main class="content" id="content"></main>
+  </div>
+  <footer class="hint">host: <span id="host-id">–</span> · effective MAC updates after Network Connections → Apply · type <b>help</b> in Terminal for attack commands</footer>
+</div>
+<script src="/js/ws-client.js"></script>
+<script src="/js/participant.js"></script>
+</body>
+</html>

@@ -4,39 +4,51 @@ const cfg = require('../cli/configService');
 const participantTerminal = require('./participantTerminal');
 const { RateLimiterRegistry } = require('./rateLimit');
 
+// BUGFIX #3: adminConfig used `typeof cfg[action] === 'function'`, which also
+// matches inherited properties (e.g. 'constructor'). An explicit allow-list
+// is the only safe way to expose a module's functions to a network message.
+const ADMIN_CONFIG_ACTIONS = new Set([
+  'setPortMode', 'setAccessVlan', 'setNonegotiate', 'setPortSecurity',
+  'clearPortSecurityShutdown', 'setDai', 'setDaiTrust', 'addArpBinding', 'clearMacTable'
+]);
+
 function safeSend(ws, obj) {
   if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(obj));
 }
 
 function createWsRouter({ sessions, simState, engine, monitoring, rooms }) {
   const limiter = new RateLimiterRegistry({ capacity: 20, refillPerSecond: 5 });
-  const connections = new Set(); // all live sockets, for broadcast
+  const connections = new Map(); // ws -> { role }
 
-  function broadcast(type, payload) {
-    for (const ws of connections) safeSend(ws, { type, ...payload });
+  // BUGFIX #2: broadcast() used to fan every frame/alert/log out to every
+  // connected socket, including participants — leaking every other
+  // participant's traffic to them. Only the administrator's Security
+  // Dashboard / Network Monitor / Packet Inspector get the global feed.
+  // Participants still get their own state via their per-action
+  // stateSnapshot pushes in handleParticipantMessage.
+  function broadcastToAdmins(type, payload) {
+    for (const [ws, meta] of connections) {
+      if (meta.role === 'admin') safeSend(ws, { type, ...payload });
+    }
   }
 
-  engine.on('frame', frame => broadcast('frameCaptured', { frame }));
-  const alertPushInterval = setInterval(() => {
-    // lightweight: only push the most recent alert/log if new ones exist is
-    // handled by raiseAlert hook below instead of polling.
-  }, 1000);
+  engine.on('frame', frame => broadcastToAdmins('frameCaptured', { frame }));
 
   const originalRaiseAlert = monitoring.raiseAlert.bind(monitoring);
   monitoring.raiseAlert = (args) => {
     const alert = originalRaiseAlert(args);
-    broadcast('alert', { alert });
+    broadcastToAdmins('alert', { alert });
     return alert;
   };
   const originalLogEvent = monitoring.logEvent.bind(monitoring);
   monitoring.logEvent = (message, data) => {
     const ev = originalLogEvent(message, data);
-    broadcast('logEvent', { event: ev });
+    broadcastToAdmins('logEvent', { event: ev });
     return ev;
   };
 
   function handleConnection(ws, session) {
-    connections.add(ws);
+    connections.set(ws, { role: session.role });
     const cliSession = session.role === 'admin' ? new CliSession(simState.getDefaultSwitch()) : null;
     let host = null;
     if (session.role === 'participant') {
@@ -47,6 +59,15 @@ function createWsRouter({ sessions, simState, engine, monitoring, rooms }) {
     } else {
       safeSend(ws, { type: 'welcome', role: 'admin' });
       safeSend(ws, { type: 'stateSnapshot', state: simState.snapshotForAdmin() });
+      // Give the admin console the alert/log/capture history that accumulated
+      // before this connection existed; afterwards it tracks live via the
+      // broadcastToAdmins hooks on raiseAlert/logEvent/'frame' above.
+      safeSend(ws, {
+        type: 'monitoringSnapshot',
+        alerts: monitoring.alerts.all(),
+        eventLog: monitoring.eventLog.all(),
+        capture: monitoring.capture.all().slice(-200)
+      });
     }
 
     ws.on('message', raw => {
@@ -79,7 +100,7 @@ function createWsRouter({ sessions, simState, engine, monitoring, rooms }) {
         safeSend(ws, { type: 'stateSnapshot', state: simState.snapshotForParticipant(freshHost.id) });
         return;
       case 'selectPort': {
-        const port = rooms.selectPort(freshHost, msg.portId);
+        rooms.selectPort(freshHost, msg.portId);
         safeSend(ws, { type: 'stateSnapshot', state: simState.snapshotForParticipant(freshHost.id), requestId: msg.requestId });
         return;
       }
@@ -124,7 +145,7 @@ function createWsRouter({ sessions, simState, engine, monitoring, rooms }) {
       }
       case 'adminConfig': {
         const { action, args } = msg;
-        if (typeof cfg[action] !== 'function') throw new Error(`Unknown config action: ${action}`);
+        if (!ADMIN_CONFIG_ACTIONS.has(action)) throw new Error(`Unknown config action: ${action}`);
         cfg[action](sw, ...(args || []));
         safeSend(ws, { type: 'stateSnapshot', state: simState.snapshotForAdmin(), requestId: msg.requestId });
         return;
@@ -144,7 +165,7 @@ function createWsRouter({ sessions, simState, engine, monitoring, rooms }) {
     }
   }
 
-  return { handleConnection, broadcast, _stop: () => clearInterval(alertPushInterval) };
+  return { handleConnection, broadcastToAdmins };
 }
 
 module.exports = { createWsRouter };

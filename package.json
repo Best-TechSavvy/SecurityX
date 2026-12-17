@@ -1,12 +1,13 @@
 {
   "name": "switch-attack-defense-dashboard",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Locally hosted, multiplayer educational cyber range for switch-layer attacks and defenses (ARP poisoning, MAC flooding, MAC spoofing, DTP abuse).",
   "main": "backend/server.js",
   "type": "commonjs",
   "scripts": {
     "start": "node backend/server.js",
-    "test": "node --test backend/**/*.test.js"
+    "hash-admin-password": "node backend/auth/credentials.js",
+    "test": "node --test \"backend/**/*.test.js\""
   },
   "dependencies": {
     "express": "^4.19.2",

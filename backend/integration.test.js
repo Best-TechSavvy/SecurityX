@@ -19,6 +19,14 @@ fs.mkdirSync(path.join(tmpConfigDir, 'config'));
 fs.writeFileSync(path.join(tmpConfigDir, 'config', 'config.json'), JSON.stringify(realConfig));
 fs.cpSync(path.join(__dirname), path.join(tmpConfigDir, 'backend'), { recursive: true });
 fs.mkdirSync(path.join(tmpConfigDir, 'frontend', 'public'), { recursive: true });
+// BUGFIX: the copied backend/ has no node_modules of its own, and tmpConfigDir
+// lives under the OS tmp directory, so require('express')/require('ws') from
+// the copy could not resolve up the real filesystem to the project's
+// node_modules. Symlinking it in lets Node's normal resolution find it.
+const realNodeModules = path.join(__dirname, '..', 'node_modules');
+if (fs.existsSync(realNodeModules)) {
+  fs.symlinkSync(realNodeModules, path.join(tmpConfigDir, 'node_modules'), 'junction');
+}
 
 function httpRequest(method, urlPath, body, cookie) {
   return new Promise((resolve, reject) => {
@@ -50,21 +58,38 @@ function extractCookie(setCookieArr) {
   return setCookieArr[0].split(';')[0];
 }
 
+// BUGFIX: the server can send 'welcome'/'stateSnapshot' the instant the
+// WebSocket handshake completes, which can race ahead of a test attaching a
+// 'message' listener after awaiting the 'open' event (the listener used to
+// be added one tick too late, silently dropping already-fired messages and
+// hanging the test forever). Buffering every inbound message from the
+// moment the socket is created — before 'open' even fires — makes
+// nextMessage() correct regardless of timing.
 function wsConnect(cookie) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://localhost:${TEST_PORT}`, { headers: { Cookie: cookie } });
+    ws._buffered = [];
+    ws.on('message', raw => ws._buffered.push(JSON.parse(raw.toString())));
     ws.once('open', () => resolve(ws));
     ws.once('error', reject);
   });
 }
 
 function nextMessage(ws, predicate = () => true) {
-  return new Promise(resolve => {
-    function onMsg(raw) {
-      const msg = JSON.parse(raw.toString());
-      if (predicate(msg)) { ws.off('message', onMsg); resolve(msg); }
+  return new Promise((resolve, reject) => {
+    function tryBuffered() {
+      const idx = ws._buffered.findIndex(predicate);
+      if (idx !== -1) {
+        const [msg] = ws._buffered.splice(idx, 1);
+        return resolve(msg);
+      }
+      return false;
     }
-    ws.on('message', onMsg);
+    if (tryBuffered() !== false) return;
+    const timer = setTimeout(() => reject(new Error('nextMessage timed out')), 5000);
+    const poll = setInterval(() => {
+      if (tryBuffered() !== false) { clearInterval(poll); clearTimeout(timer); }
+    }, 10);
   });
 }
 

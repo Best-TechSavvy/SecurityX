@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administrator — Switch Attack Defense Dashboard</title>
+<link rel="stylesheet" href="/styles/main.css">
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">SW1 // Access</div>
+    <span class="role-tag">ADMINISTRATOR</span>
+    <div class="spacer"></div>
+    <div class="status"><span class="dot offline" id="status-dot"></span><span id="status-text">connecting…</span></div>
+    <button class="ghost" id="logout-btn" type="button">Log out</button>
+  </div>
+  <div class="body">
+    <nav class="rail" id="rail">
+      <div class="rail-group">Administrator Desktop</div>
+      <button class="app-btn active" data-app="dashboard"><span class="ico">#</span>Security Dashboard</button>
+      <button class="app-btn" data-app="terminal"><span class="ico">&gt;_</span>Switch Terminal</button>
+      <button class="app-btn" data-app="config"><span class="ico">#</span>Configuration GUI</button>
+    </nav>
+    <main class="content" id="content"></main>
+  </div>
+  <footer class="hint">CLI and Configuration GUI share the same backend configService — a change in either is reflected immediately in both.</footer>
+</div>
+<script src="/js/ws-client.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>

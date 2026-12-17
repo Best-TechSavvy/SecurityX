@@ -77,6 +77,29 @@ app.post('/api/logout', (req, res) => {
   res.json({ ok: true });
 });
 
+// Educational RSA demo endpoint (see backend/rsa/rsa.js). Stateless: the
+// client sends p/q/e and either plaintext or ciphertext, server does the
+// (intentionally textbook) math and returns the result. Never used for auth.
+app.post('/api/rsa', (req, res) => {
+  const rsa = require('./rsa/rsa');
+  try {
+    const { p, q, e, mode, text, cipher } = req.body || {};
+    const { n, d, blockSize } = rsa.computeKeyPair(p, q, e);
+    if (mode === 'encrypt') {
+      const blocks = rsa.encryptText(String(text ?? ''), e, n, blockSize);
+      res.json({ ok: true, n: n.toString(), d: d.toString(), blockSize, cipher: rsa.blocksToHexString(blocks) });
+    } else if (mode === 'decrypt') {
+      const blocks = rsa.hexStringToBlocks(String(cipher ?? ''));
+      const text = rsa.decryptText(blocks, d, n, blockSize);
+      res.json({ ok: true, n: n.toString(), d: d.toString(), blockSize, text });
+    } else {
+      res.status(400).json({ error: 'mode must be "encrypt" or "decrypt"' });
+    }
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true });
 const wsRouter = createWsRouter({ sessions, simState, engine, monitoring, rooms });

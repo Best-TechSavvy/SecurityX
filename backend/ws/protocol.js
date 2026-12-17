@@ -16,6 +16,8 @@ const CLIENT_INTENTS = new Set([
 ]);
 
 // Server -> client pushes.
+// BUGFIX: terminalOutput/cliOutput were sent by ws/handlers.js but missing
+// here, so this registry didn't actually describe every message type in use.
 const SERVER_EVENTS = new Set([
   'welcome',
   'stateSnapshot',
@@ -23,6 +25,9 @@ const SERVER_EVENTS = new Set([
   'alert',
   'logEvent',
   'frameCaptured',
+  'monitoringSnapshot',
+  'terminalOutput',
+  'cliOutput',
   'error'
 ]);
 

@@ -1,7 +1,7 @@
 'use strict';
 
 const MAX_RATE_PPS = 200;     // resource limit: packets per second per attacker
-const MAX_DURATION_S = 60;    // resource limit: max single run
+const MAX_DURATION_S = 10;    // resource limit: max single synchronous burst
 
 function randomForgedMac() {
   const bytes = Array.from({ length: 6 }, () => Math.floor(Math.random() * 256));

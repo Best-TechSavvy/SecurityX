@@ -122,54 +122,6 @@ These commands must be parsed and validated by the simulator, **not** sent to a 
 
 Prefer a **modular monolith**: one local backend, one authoritative simulation state, separate modules and clear interfaces. The exact framework, language, storage, and development workflow are for Claude to select based on the actual repository, available tools, and project complexity. Avoid unnecessary microservices, elaborate plugin frameworks, and premature abstractions.
 
-Suggested layout (adapt as appropriate):
-
-```text
-switch-attack-defense-dashboard/
-  README.md
-  MASTER_PROMPT.md
-  frontend/
-    desktop/                 # desktop shell, windows, application registry
-    apps/
-      attacker/
-        registry-editor/
-        network-connections/
-        terminal/
-        network-monitor/
-      admin/
-        security-dashboard/
-        switch-terminal/
-        configuration-gui/
-        packet-inspector/
-    components/              # shared UI components
-    client/                  # API, realtime synchronization, session state
-  backend/
-    server/                  # HTTP, realtime transport, authorization
-    auth/                    # admin login, room codes, sessions, RSA integration
-    simulation/
-      core/                  # clock, events, frame pipeline, shared state
-      devices/               # hosts, switches, interfaces
-      topology/              # links and port connections
-      protocols/             # Ethernet, ARP, IP/ICMP, DTP, DHCP if needed
-      forwarding/            # MAC learning, VLANs, forwarding
-    attacks/                 # attack tool modules using shared frame pipeline
-      mac-flooding/
-      mac-spoofing/
-      arp-poisoning/
-      dtp-abuse/
-    defenses/                # Port Security, DAI, DHCP Snooping, DTP controls
-    cli/                     # command grammars and configuration modes
-    monitoring/              # indicators, alerts, logs, counters, capture
-```
-
-**Integration contracts:**
-- Desktop apps call authorized backend services; they do not own separate copies of network truth.
-- CLI and GUI use the same configuration operations.
-- Attack tools produce simulated frames or host configuration changes through shared interfaces; they do not bypass switch processing.
-- Defenses participate in the common frame pipeline; they are not cosmetic alert-dismissal handlers.
-- Monitoring observes engine events and packet records, rather than inventing outcomes.
-- New modules should register through simple, stable interfaces; expanding protocol capabilities may require targeted engine changes.
-
 ## 10. Correctness and acceptance criteria
 
 The product is not complete because a button works or a UI looks convincing. Verify at least:
@@ -194,4 +146,4 @@ The product is not complete because a button works or a UI looks convincing. Ver
 - Maintain concise architecture notes and an AI-assistance/development log suitable for the assignment requirement to use coding AI.
 - The author will supply existing `encrypt.js`, and any existing code. **Inspect them before making integration assumptions.** Preserve working components unless a change is justified.
 - **Claude chooses the implementation process, tools, frameworks, testing strategy, and order of work.** Do not follow a rigid prescribed phase plan merely because it appears in earlier conversations. Prefer coherent, testable increments and use the resources actually available.
-- Because the author uses a **free, token-limited Claude plan**, keep responses focused: avoid repeating this specification, minimize boilerplate, use concise change summaries, and ask only essential clarifying questions. Do not sacrifice correctness or silently omit requirements to save tokens. 
+- Because the author uses a **free, token-limited Claude plan**, keep responses focused: avoid repeating this specification, minimize boilerplate, use concise change summaries, and ask only essential clarifying questions. Do not sacrifice correctness or silently omit requirements to save tokens.

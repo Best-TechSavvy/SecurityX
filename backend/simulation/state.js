@@ -60,6 +60,14 @@ class SimState {
   snapshotForParticipant(hostId) {
     const host = this.hosts.get(hostId);
     if (!host) return null;
+    const sw = this.getDefaultSwitch();
+    const currentPort = sw.getPortByDevice(hostId);
+    // A participant may only see which ports are free to move to (spec
+    // section 4: "choose which switch port to connect to"), never other
+    // participants' device details.
+    const availablePorts = [...sw.ports.values()]
+      .filter(p => !p.connectedDeviceId && p.enabled && !p.errDisabled)
+      .map(p => ({ id: p.id, name: p.name }));
     return {
       id: host.id,
       ip: host.iface.ip,
@@ -68,6 +76,9 @@ class SimState {
       effectiveMac: host.iface.effectiveMac,
       enabled: host.iface.enabled,
       switchPortId: host.iface.switchPortId,
+      switchId: sw.id,
+      portName: currentPort ? currentPort.name : null,
+      availablePorts,
       arpCache: [...host.iface.arpCache.entries()].map(([ip, e]) => ({ ip, ...e })),
       counters: host.iface.counters
     };

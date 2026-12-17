@@ -148,3 +148,37 @@ test('DTP: dynamic-auto port trunks when peer claims desirable; nonegotiate bloc
   assert.equal(port.trunkFormed, false);
   assert.equal(port.mode, 'access');
 });
+
+test('BUGFIX: ARP poisoning redirects ping replies (frame must be L2-addressed to the replier)', () => {
+  const { simState, sw, engine, monitoring } = makeTestbed();
+  const { host: victim } = attachHost(simState, sw, '10.0.0.10');
+  const { host: gateway } = attachHost(simState, sw, '10.0.0.1');
+  const { host: attacker } = attachHost(simState, sw, '10.0.0.66');
+  const arpPoisoning = require('../attacks/arpPoisoning');
+
+  // Victim pings the gateway's IP, addressed to the gateway's real MAC.
+  engine.processFrame({
+    srcDeviceId: victim.id, srcMac: victim.iface.effectiveMac, dstMac: gateway.iface.effectiveMac,
+    etherType: 'IPv4-ICMP', payload: { type: 'echo-request', srcIp: victim.iface.ip, dstIp: gateway.iface.ip, seq: 1 }
+  });
+  // Now poison the victim so it believes the gateway's IP is the attacker's MAC.
+  arpPoisoning.sendForgedReply({ engine, attackerHost: attacker, victimHost: victim, impersonatedIp: gateway.iface.ip });
+  assert.equal(victim.iface.arpCache.get(gateway.iface.ip).mac, attacker.iface.effectiveMac);
+
+  // Victim pings "the gateway" again — but now addresses the frame to the
+  // attacker's MAC (what its poisoned cache told it to use).
+  const repliesBefore = monitoring.capture.all().filter(f =>
+    f.etherType === 'IPv4-ICMP' && f.payload?.type === 'echo-reply' && f.srcMac === gateway.iface.effectiveMac
+  ).length;
+  engine.processFrame({
+    srcDeviceId: victim.id, srcMac: victim.iface.effectiveMac, dstMac: attacker.iface.effectiveMac,
+    etherType: 'IPv4-ICMP', payload: { type: 'echo-request', srcIp: victim.iface.ip, dstIp: gateway.iface.ip, seq: 2 }
+  });
+  // The real gateway must NOT have generated a *new* echo-reply, because this
+  // frame was never L2-addressed to it — this is the redirection the attack
+  // is meant to cause (and what DAI/static bindings exist to prevent).
+  const repliesAfter = monitoring.capture.all().filter(f =>
+    f.etherType === 'IPv4-ICMP' && f.payload?.type === 'echo-reply' && f.srcMac === gateway.iface.effectiveMac
+  ).length;
+  assert.equal(repliesAfter, repliesBefore);
+});

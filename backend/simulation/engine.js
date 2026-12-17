@@ -108,7 +108,6 @@ class Engine extends EventEmitter {
     const { op, senderMac, senderIp, targetIp } = frame.payload;
     const daiResult = sw.checkDai(frame.vlan, port.id, senderIp, senderMac);
     if (!daiResult.ok) {
-      port.portSecurity.violationCount += 0; // DAI drop is tracked separately from port-security
       this.monitoring.raiseAlert({
         severity: 'warning',
         indicators: [`ARP packet rejected by Dynamic ARP Inspection on ${port.name}`],
@@ -123,14 +122,12 @@ class Engine extends EventEmitter {
     this._trackArpSightingForPoisonHeuristic(frame.vlan, senderIp, senderMac, sw, port);
 
     // Deliver: for a reply/gratuitous, update the *target* host's ARP cache (or, for
-    // gratuitous/broadcast, every host that currently has an entry for that IP —
-    // mirroring how a real, unprotected host accepts unsolicited ARP replies).
+    // gratuitous/broadcast, every host — mirroring how a real, unprotected host
+    // accepts unsolicited ARP replies).
     if (op === 'reply') {
       if (frame.dstMac === 'ff:ff:ff:ff:ff:ff' || frame.payload.gratuitous) {
         for (const h of this.simState.hosts.values()) {
-          if (h.iface.arpCache.has(senderIp) || true) {
-            h.iface.updateArpCache(senderIp, senderMac, 'gratuitous');
-          }
+          h.iface.updateArpCache(senderIp, senderMac, 'gratuitous');
         }
       } else {
         const target = this._hostByMac(frame.dstMac);
@@ -154,15 +151,24 @@ class Engine extends EventEmitter {
     if (type !== 'echo-request') return;
     const target = this._hostByIp(dstIp);
     if (!target || !target.online || !target.iface.enabled) return;
-    // Reply is generated as a new frame from the target back toward the resolved MAC
-    // in the *requester's* ARP cache, i.e. whatever that host currently believes —
-    // this is what makes ARP poisoning observably redirect traffic.
+    // BUGFIX: only reply if this frame was actually L2-addressed to this host.
+    // Without this check, ARP poisoning never affects ping outcomes, because
+    // the "destination" would answer regardless of which MAC the frame was
+    // sent to — defeating acceptance criterion 6 (poisoning must be able to
+    // redirect traffic, and DAI must be able to stop it).
+    if (frame.dstMac !== target.iface.effectiveMac) return;
+
     const requester = this._hostByMac(frame.srcMac);
     if (!requester) return;
+    // The reply is addressed using whatever MAC the *target* currently
+    // believes belongs to the requester's IP — i.e. its own (possibly
+    // poisoned) ARP cache, not the frame's literal srcMac. This is what
+    // makes ARP poisoning observably redirect the return path.
+    const believedMac = target.iface.arpCache.get(frame.payload.srcIp)?.mac || frame.srcMac;
     this.processFrame({
       srcDeviceId: target.id,
       srcMac: target.iface.effectiveMac,
-      dstMac: frame.srcMac,
+      dstMac: believedMac,
       etherType: 'IPv4-ICMP',
       vlan: frame.vlan,
       payload: { type: 'echo-reply', srcIp: dstIp, dstIp: frame.payload.srcIp, seq: frame.payload.seq }

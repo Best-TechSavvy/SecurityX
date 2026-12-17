@@ -1,0 +1,215 @@
+Switch Attack Defense Dashboard
+
+# Project Overview
+
+Locally host and multiplayer network simulation with all source code and instructions stored in public GitHub repo.
+
+Goal: a realistic interactive, simulated web-based environment where participants can simulate network attack while an administrator can monitor network activity, investigate security incidents, and apply switch hardening configurations.
+
+# Multiplayer and Hosting Architecture
+
+A hosting computer behaves like a server in the real network to allow front-end and back-end processes. Hosting computer behaves like a switch in the simulated network. 
+
+Participants access the website using their own devices then login using the credentials provided in the ReadMe file then interact with the same simulated network. 
+
+Changes to the network are synchronized in real time. 
+
+Front-end
+
+index.html -
+
+Style.css -
+
+script.js -
+
+encrypt.js – Implements RSA encryption
+
+Back-end
+
+Json – username/password/role (encrypted)
+
+server.js
+
+# Participants Roles
+
+Administrator (defender)
+
+- Monitor network activity. 
+
+- Investigate security alerts. 
+
+- Inspect event logs. 
+
+- Examine simulated packets.
+
+- Configure virtual switches 
+
+- Apply defensive measures. 
+
+Normal User (Attacker)
+
+- Generate simulated network traffic
+
+- Configure attack parameters
+
+- Perform Attacks
+
+- Observe the effects of attack
+
+- Spoof Network identities
+
+# Attacks 
+
+ARP Poisoning – Using fake ARP messages to trick a device into associating an attacker's MAC address with an IP address from another device
+
+MAC Flooding – Overwhelming a switch with multiple fake MAC addresses
+
+MAC Spoofing – 
+
+DTP Abuse – Exploiting Cisco's DTP to trick a switch into creating an unauthorized trunk connection
+
+# Network Simulation
+
+Simulation run on real-time
+
+Simulation begins with one switch. 
+
+Administrator can add more switches.
+
+Every participant is assigned a virtual computer.
+
+Each Virtual computer is randomly assigned Mac Address. 
+
+Normal User can choose which switch port to connect to. 
+
+The attacks can happen Simultaneously.
+
+Realistic synchronized CLI and GUI for participants. 
+
+The attacks should interact with the networking rules implemented in the engine.
+
+# Network Simulation Engine
+
+A custom designed simulation engine running back-end. 
+
+**Virtual computers**
+
+- Network interfaces
+
+- MAC addresses
+
+- IP addresses
+
+- ARP caches
+
+- Simulated network traffic
+
+**Virtual switches**
+
+- Switch ports
+
+- MAC address tables
+
+- MAC learning
+
+- Ethernet frame forwarding
+
+- VLAN configuration
+
+- Security policies
+
+**Protocols**
+
+- Ethernet
+
+- ARP
+
+- Relevant IP/ICMP behavior
+
+- DTP
+
+**Security mechanisms**
+
+- Port Security
+
+- Dynamic ARP Inspection
+
+- DHCP Snooping where needed
+
+- DTP negotiation controls
+
+# Attacker Attack
+
+- Attack 1: MAC Flooding
+
+Attacker types command in CLI similar to realistic penetration tools to generate multiple ethernet frames with different Mac address. 
+
+- Attack 2: MAC Spoofing 
+
+Attacker changes Mac address configuration in a GUI like a real registry through their computer.
+
+- Attack 3: ARP Poisoning
+
+Attacker can create custom design forged ARP or use simulated tool and send it using the CLI. 
+
+- Attack 4: DTP Abuse
+
+Attacker can create custom design DTP negotiation messages or use simulated tool and send it using the CLI. 
+
+# Administrator dashboard 
+
+Main tab
+
+- Security alerts
+
+- Event logs
+
+- Port statistics
+
+Network tab
+
+- Simulated network topology 
+
+- Switch status 
+
+- Packet inspector 
+
+- MAC address table
+
+Configuration panel tab
+
+Terminal tab
+
+# Simulation Access
+
+Administrator will use predefined credentials to monitor and perform defensive responsibility. 
+
+Normal User connect as guest using 6-digit number defined by hosting computer. 
+
+If the connection between participant and server is lost, the connection stays active, and participant’s browser can automatically reconnect through session key. 
+
+# Procedural Realism and Virtual Desktop Experience
+
+The Switch Attack Defense Dashboard will provide each participant with a purpose-built virtual desktop containing applications relevant to their role.
+
+Offensive and defensive actions will resemble procedures used in real operating systems, networking tools, and switch management interfaces.
+
+The simulation will prioritize authentic workflows, realistic system behavior, and observable consequences rather than simplified attack or mitigation buttons.
+
+Only the operating-system components, tools, commands, and configuration settings necessary for the supported networking scenarios will be implemented.
+
+Changes made through graphical applications or terminal commands will affect a shared simulation engine. Their consequences will depend on the simulated network's current state and security configurations.
+
+The environment will allow participants to investigate how their actions affect network behavior, encouraging understanding through experimentation rather than following predetermined instructions.
+
+# Scalability, Modularity, and Extensibility
+
+The Switch Attack Defense Dashboard will be designed with a modular architecture that supports future expansion without requiring significant reconstruction of existing components.
+
+The system will separate network simulation, virtual devices, offensive capabilities, defensive mechanisms, monitoring, multiplayer functionality, and virtual desktop applications into independently maintainable modules.
+
+New attacks, security mechanisms, networking protocols, and desktop applications should be integrated through clearly defined interfaces while sharing the same underlying simulation state.
+
+The architecture will prioritize reusable functionality, consistent behavior across graphical and command-line interfaces, and compatibility with existing features.
+
+The project will initially implement the four attacks required by the assignment while remaining extensible for additional cybersecurity scenarios.
